@@ -1,0 +1,21 @@
+name: Vahan access test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Where is this runner?
+        run: curl -s -m 15 https://ipinfo.io/json || true
+      - name: Try the Vahan dashboard
+        run: |
+          for i in 1 2 3; do
+            echo "--- attempt $i"
+            curl -sS -m 40 -o page.html -w "HTTP %{http_code}, %{size_download} bytes, %{time_total}s\n" \
+              -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" \
+              https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml && \
+              grep -o '<title>[^<]*</title>' page.html && grep -c 'selectedRto_input' page.html && echo RESULT=REACHABLE && exit 0
+            sleep 5
+          done
+          echo RESULT=BLOCKED_OR_UNREACHABLE
