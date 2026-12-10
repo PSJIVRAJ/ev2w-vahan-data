@@ -23,9 +23,28 @@ try {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
     viewport: { width: 1366, height: 900 },
   });
-  log('opening', URL, 'years', years.join(','));
-  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  await page.waitForSelector('#j_idt35_input', { state: 'attached', timeout: 180000 });
+  const DEBUG = OUT.replace(/[^/]*$/, '') + 'debug.png';
+  const describe = async (why) => {
+    let info = {};
+    try { info = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').slice(0, 1500) })); } catch (e) { info = { error: String(e) }; }
+    log('PAGE STATE (' + why + '):', JSON.stringify(info));
+    try { await page.screenshot({ path: DEBUG, fullPage: false }); log('screenshot saved', DEBUG); } catch (e) { log('no screenshot', String(e)); }
+  };
+  let ready = false;
+  for (let attempt = 1; attempt <= 3 && !ready; attempt++) {
+    log('opening', URL, 'years', years.join(','), 'attempt', attempt);
+    try {
+      const resp = await page.goto(URL, { waitUntil: 'load', timeout: 240000 });
+      log('HTTP status', resp ? resp.status() : 'none');
+      await page.waitForSelector('#j_idt35_input', { state: 'attached', timeout: 240000 });
+      ready = true;
+    } catch (e) {
+      log('not ready:', String(e).split('\n')[0]);
+      await describe('attempt ' + attempt);
+      await page.waitForTimeout(30000);
+    }
+  }
+  if (!ready) throw new Error('Vahan dashboard did not load (see PAGE STATE lines and debug.png)');
   await page.waitForTimeout(5000);
   const missing = await page.evaluate(ids => ids.filter(id => !document.getElementById(id)), REQUIRED);
   if (missing.length) throw new Error('Vahan page layout changed, missing: ' + missing.join(', '));

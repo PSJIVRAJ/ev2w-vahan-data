@@ -11,6 +11,9 @@ exec 9>"$BASE/lock"; flock -n 9 || { echo "already running"; exit 0; }
 
 cd "$REPO" || exit 1
 git pull -q --rebase origin main >"$LOG" 2>&1
+chmod +x scraper/*.sh
+cp scraper/ev2w.cron /etc/cron.d/ev2w 2>/dev/null || true
+rm -f "$REPO/docs/data/debug.png" "$WORK/debug.png"
 
 STATUS=ok
 if ! timeout 50m node scraper/run.mjs "$WORK/raw_pull.json" >>"$LOG" 2>&1; then
@@ -32,10 +35,11 @@ EOF
   fi
 fi
 
+[ "$STATUS" != ok ] && [ -f "$WORK/debug.png" ] && cp "$WORK/debug.png" "$REPO/docs/data/debug.png"
 python3 - "$STATUS" "$LOG" "$REPO/docs/data/status.json" <<'EOF'
 import json, sys, datetime
 status, log, out = sys.argv[1:4]
-tail = open(log, errors='replace').read().splitlines()[-25:]
+tail = open(log, errors='replace').read().splitlines()[-60:]
 now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30)))
 json.dump({'run_at': now.strftime('%d %b %Y, %I:%M %p IST'), 'status': status, 'log_tail': tail}, open(out, 'w'), indent=1)
 EOF

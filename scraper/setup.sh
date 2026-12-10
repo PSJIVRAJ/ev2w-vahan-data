@@ -34,7 +34,7 @@ npx playwright install --with-deps chromium
 chmod +x daily.sh
 
 # Every day at 6:15 AM India time.
-echo '15 6 * * * root /opt/ev2w/repo/scraper/daily.sh >> /opt/ev2w/cron.log 2>&1' > /etc/cron.d/ev2w
+cp /opt/ev2w/repo/scraper/ev2w.cron /etc/cron.d/ev2w
 systemctl enable --now cron || true
 
 # First run now, so the result shows up on GitHub within ~15 minutes.
