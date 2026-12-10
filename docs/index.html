@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV two-wheeler registrations by OEM</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{
+  --color-fg:#1d1d1b;--color-fg-muted:#6b6a65;--color-bg:#faf9f5;--color-panel:#ffffff;--color-border-line:#e3e1d9;
+  --color-ok:#2e7d4f;--color-bad:#c0392b;--color-warn:#b7791f;
+  --series-1:#3b6fd8;--series-2:#e07b2c;--series-3:#2a9d8f;--series-4:#c44f8a;
+  --cds-chart-muted:#cfd3da;--cds-chart-grid:#ecebe6;--cds-chart-axis:#c9c7bf;--cds-text-secondary:#6b6a65;
+  --cds-surface-popover:#ffffff;--cds-border:#dcdad2;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
+  --font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;
+  --cds-font-size-caption:13px;--cds-font-size-body:15px;--cds-font-size-heading:18px;--cds-font-size-title:28px;--cds-font-weight-medium:600;
+  --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:20px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:8px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --color-fg:#ecebe6;--color-fg-muted:#a3a19a;--color-bg:#1a1a18;--color-panel:#242422;--color-border-line:#3a3a36;
+  --color-ok:#5cc28a;--color-bad:#f07167;--color-warn:#e0b050;
+  --series-1:#6f9cf0;--series-2:#f0a060;--cds-chart-muted:#4a4d55;--cds-chart-grid:#33332f;--cds-chart-axis:#55554f;--cds-text-secondary:#a3a19a;
+  --cds-surface-popover:#2c2c29;--cds-border:#44443f;
+}}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg)}
+body{padding:20px;max-width:1200px;margin:0 auto;box-sizing:border-box}
+@media (max-width:640px){body{padding:12px}}
+.dash-select{font:inherit;font-size:var(--cds-font-size-caption);padding:6px 28px 6px 8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background-color:var(--color-panel);color:var(--color-fg);appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--color-fg-muted) 50%),linear-gradient(135deg,var(--color-fg-muted) 50%,transparent 50%);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px;background-repeat:no-repeat;max-width:100%}
+.dash-skeleton:empty{min-height:1em;background:var(--color-border-line);border-radius:4px}
+details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+
+.ev-wrap{display:flex;flex-direction:column;gap:var(--cds-gap-lg);font-family:var(--font-anthropic-sans);color:var(--color-fg);container-type:inline-size}
+.ev-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.ev-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0}
+.ev-take{font-size:var(--cds-font-size-body);margin:0;max-width:70ch}
+.ev-warn{color:var(--color-warn)}
+.ev-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end}
+.ev-ctl{display:flex;flex-direction:column;gap:var(--cds-gap-xs);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ev-range{display:flex;gap:var(--cds-gap-xs);align-items:center}
+.ev-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.ev-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);display:flex;flex-direction:column;gap:var(--cds-gap-xs);min-width:0}
+.ev-card .lbl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ev-card .big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-card .note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ev-good{color:var(--color-ok)}.ev-bad{color:var(--color-bad)}
+.ev-panel{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);display:flex;flex-direction:column;gap:var(--cds-gap-sm);min-width:0}
+.ev-h{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.ev-chart{position:relative;min-height:260px;width:100%}
+.ev-chart svg{display:block;width:100%}
+.ev-chart .axis text{fill:var(--cds-text-secondary);font-size:11px}
+.ev-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev-tablewrap{overflow-x:auto;max-height:560px;overflow-y:auto}
+.ev-table{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.ev-table th,.ev-table td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.ev-table th:first-child,.ev-table td:first-child,.ev-table th:nth-child(2),.ev-table td:nth-child(2){text-align:left}
+.ev-table thead th{position:sticky;top:0;background:var(--color-panel);color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.ev-legend{display:flex;gap:var(--cds-gap-md);flex-wrap:wrap;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ev-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.ev-input{font:inherit;font-size:var(--cds-font-size-caption);padding:6px 8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);color:var(--color-fg);min-width:160px;align-self:flex-start}
+.ev-err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+.ev-tabs{display:flex;gap:var(--cds-gap-xs);border-bottom:1px solid var(--color-border-line);overflow-x:auto}
+.ev-tab{font:inherit;font-size:var(--cds-font-size-body);background:none;border:0;border-bottom:2px solid transparent;padding:var(--cds-pad-sm) var(--cds-pad-md);color:var(--color-fg-muted);cursor:pointer;white-space:nowrap}
+.ev-tab.on{color:var(--color-fg);border-bottom-color:var(--color-fg)}
+.ev-sec{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.ev-sec[hidden]{display:none}
+.ev-mx th:first-child,.ev-mx td:first-child{text-align:right;position:sticky;left:0;background:var(--color-panel);box-sizing:border-box;width:48px;min-width:48px;max-width:48px}
+.ev-mx th:nth-child(2),.ev-mx td:nth-child(2){position:sticky;left:48px;background:var(--color-panel)}
+.ev-mx thead th:first-child,.ev-mx thead th:nth-child(2){z-index:1}
+.ev-table tr.ev-tot td{font-weight:var(--cds-font-weight-medium)}
+.ev-dt th:nth-child(2),.ev-dt td:nth-child(2){text-align:right}
+.ev-peronly{display:none}
+@container (max-width: 640px){
+  .ev-title{font-size:22px}
+  .ev-wrap{gap:var(--cds-gap-md)}
+  .ev-controls{display:grid;grid-template-columns:1fr 1fr;gap:var(--cds-gap-sm);align-items:end}
+  .ev-controls .ev-ctl{min-width:0}
+  .ev-controls .dash-select{width:100%;min-width:0}
+  .ev-controls .ev-wide{grid-column:1 / -1}
+  .ev-range{display:grid;grid-template-columns:1fr auto 1fr}
+  .ev-input{min-width:0;width:100%;box-sizing:border-box}
+  .ev-panel{padding:var(--cds-pad-md)}
+  .ev-card{padding:var(--cds-pad-md)}
+  .ev-card .big{font-size:22px}
+  .ev-cards{grid-template-columns:1fr 1fr}
+  .ev-tablewrap{max-height:70vh}
+  .ev-peronly{display:flex}
+  #oems .ev-table th:nth-child(4),#oems .ev-table td:nth-child(4),#oems .ev-table th:nth-child(6),#oems .ev-table td:nth-child(6){display:none}
+  .ev-table th,.ev-table td{padding:6px 4px}
+  #oems .ev-table td:nth-child(2){white-space:normal;word-break:break-word}
+  .ev-mx th:first-child,.ev-mx td:first-child{position:static;width:28px;min-width:28px;max-width:28px}
+  .ev-mx th:nth-child(2),.ev-mx td:nth-child(2){position:static;white-space:normal;word-break:break-word}
+}
+</style>
+</head>
+<body>
+<div class="ev-wrap">
+  <div>
+    <h1 class="ev-title">EV two-wheeler registrations by OEM</h1>
+    <p class="ev-sub">Source: Vahan dashboard (MoRTH), electric two-wheelers (fuel Electric BOV / Pure EV; 2W categories). Data as on <span data-draw="asof">—</span>. <span data-draw="runStatus"></span></p>
+  </div>
+  <div class="ev-tabs" role="tablist">
+    <button type="button" class="ev-tab on" role="tab" data-tab="compare" aria-selected="true">Compare periods</button>
+    <button type="button" class="ev-tab" role="tab" data-tab="table" aria-selected="false">OEM table</button>
+    <button type="button" class="ev-tab" role="tab" data-tab="detail" aria-selected="false">OEM detail</button>
+  </div>
+
+  <section class="ev-sec" id="compare">
+    <p class="ev-take" data-draw="takeaway">—</p>
+    <div class="ev-controls">
+      <label class="ev-ctl">Region
+        <select class="dash-select ev-region" aria-label="Region"></select>
+      </label>
+      <div class="ev-ctl ev-wide">Period A
+        <div class="ev-range">
+          <select class="dash-select" data-draw="aFrom" aria-label="Period A from"></select>
+          <span>to</span>
+          <select class="dash-select" data-draw="aTo" aria-label="Period A to"></select>
+        </div>
+      </div>
+      <div class="ev-ctl ev-wide">Compare with period B
+        <div class="ev-range">
+          <select class="dash-select" data-draw="bFrom" aria-label="Period B from"></select>
+          <span>to</span>
+          <select class="dash-select" data-draw="bTo" aria-label="Period B to"></select>
+        </div>
+      </div>
+      <label class="ev-ctl">Quick pick
+        <select class="dash-select" id="preset" aria-label="Quick pick">
+          <option value="">Choose…</option>
+          <option value="mtd">Latest month vs same month last year</option>
+          <option value="mom">Latest full month vs month before</option>
+          <option value="qtr">Latest full quarter vs same quarter last year</option>
+          <option value="fytd">FY to date vs same period last FY</option>
+          <option value="fy">Last full FY vs FY before</option>
+        </select>
+      </label>
+    </div>
+    <div class="ev-cards">
+      <div class="ev-card"><span class="lbl">Period A units</span><span class="big" data-draw="kA">—</span><span class="note" data-draw="kAlbl">—</span></div>
+      <div class="ev-card"><span class="lbl">Period B units</span><span class="big" data-draw="kB">—</span><span class="note" data-draw="kBlbl">—</span></div>
+      <div class="ev-card"><span class="lbl">Change A vs B</span><span class="big" data-draw="kChg">—</span><span class="note">Growth in period A over period B</span></div>
+      <div class="ev-card"><span class="lbl">Top OEM in period A</span><span class="big" data-draw="kTop">—</span><span class="note">Share <span data-draw="kTopShare">—</span>% · <span data-draw="kOems">—</span> OEMs selling</span></div>
+    </div>
+    <div class="ev-panel" id="trend">
+      <h2 class="ev-h">Registrations over time</h2>
+      <div class="ev-controls">
+        <label class="ev-ctl">View by
+          <select class="dash-select" id="grain" aria-label="View by">
+            <option value="M">Month</option><option value="Q">Quarter (FY)</option><option value="FY">Financial year</option><option value="CY">Calendar year</option>
+          </select>
+        </label>
+        <label class="ev-ctl">Highlight OEM
+          <select class="dash-select" data-draw="oemPick" aria-label="Highlight OEM"></select>
+        </label>
+      </div>
+      <div class="ev-legend" data-draw="legend"></div>
+      <div class="ev-chart" data-draw="trendChart"></div>
+    </div>
+    <div class="ev-panel" id="oems">
+      <h2 class="ev-h">OEM ranking and comparison</h2>
+      <p class="ev-sub">Sorted by period A units. Share is the OEM's part of all EV two-wheelers in the region for that period.</p>
+      <input class="ev-input" id="oemSearch" type="search" placeholder="Filter OEMs…" aria-label="Filter OEMs">
+      <div class="ev-tablewrap">
+        <table class="ev-table">
+          <thead><tr><th>#</th><th>OEM</th><th>Period A</th><th>Share A %</th><th>Period B</th><th>Share B %</th><th>Change %</th></tr></thead>
+          <tbody data-draw="oemRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="ev-sec" id="table" hidden>
+    <div class="ev-controls">
+      <label class="ev-ctl">Region
+        <select class="dash-select ev-region" aria-label="Region"></select>
+      </label>
+      <label class="ev-ctl">View by
+        <select class="dash-select ev-tgrain" aria-label="View by">
+          <option value="M">Month</option><option value="Q">Quarter (FY)</option><option value="FY">Financial year</option><option value="CY">Calendar year</option>
+        </select>
+      </label>
+      <label class="ev-ctl">Range
+        <select class="dash-select ev-rpreset" aria-label="Range">
+          <option value="all">All data (Apr 2023 on)</option><option value="fy">This FY to date</option><option value="12">Last 12 months</option>
+          <option value="lfy">Last full FY</option><option value="cy">This calendar year</option><option value="custom">Custom (pick below)</option>
+        </select>
+      </label>
+      <div class="ev-ctl ev-wide">From – to
+        <div class="ev-range">
+          <select class="dash-select" data-draw="rFrom" aria-label="From month"></select>
+          <span>to</span>
+          <select class="dash-select" data-draw="rTo" aria-label="To month"></select>
+        </div>
+      </div>
+      <label class="ev-ctl ev-wide">OEM
+        <input class="ev-input" id="tSearch" type="search" placeholder="Filter OEMs…" aria-label="Filter OEMs">
+      </label>
+      <label class="ev-ctl ev-wide ev-peronly">Show period
+        <select class="dash-select" data-draw="tPer" aria-label="Show period"></select>
+      </label>
+    </div>
+    <div class="ev-panel" id="matrix">
+      <h2 class="ev-h">Registrations by OEM and period</h2>
+      <p class="ev-sub" data-draw="tCaption">—</p>
+      <div class="ev-tablewrap">
+        <table class="ev-table ev-mx">
+          <thead data-draw="tHead"></thead>
+          <tbody data-draw="tRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="ev-sec" id="detail" hidden>
+    <div class="ev-controls">
+      <label class="ev-ctl ev-wide">OEM
+        <select class="dash-select" data-draw="dOem" aria-label="OEM"></select>
+      </label>
+      <label class="ev-ctl">Region
+        <select class="dash-select ev-region" aria-label="Region"></select>
+      </label>
+      <label class="ev-ctl">View by
+        <select class="dash-select ev-tgrain" aria-label="View by">
+          <option value="M">Month</option><option value="Q">Quarter (FY)</option><option value="FY">Financial year</option><option value="CY">Calendar year</option>
+        </select>
+      </label>
+      <label class="ev-ctl">Range
+        <select class="dash-select ev-rpreset" aria-label="Range">
+          <option value="all">All data (Apr 2023 on)</option><option value="fy">This FY to date</option><option value="12">Last 12 months</option>
+          <option value="lfy">Last full FY</option><option value="cy">This calendar year</option><option value="custom">Custom (pick below)</option>
+        </select>
+      </label>
+      <div class="ev-ctl ev-wide">From – to
+        <div class="ev-range">
+          <select class="dash-select" data-draw="rFrom" aria-label="From month"></select>
+          <span>to</span>
+          <select class="dash-select" data-draw="rTo" aria-label="To month"></select>
+        </div>
+      </div>
+    </div>
+    <p class="ev-take" data-draw="dTake">—</p>
+    <div class="ev-cards">
+      <div class="ev-card"><span class="lbl">Units in range</span><span class="big" data-draw="dUnits">—</span><span class="note">All OEMs: <span data-draw="dAll">—</span></span></div>
+      <div class="ev-card"><span class="lbl">Market share %</span><span class="big" data-draw="dShare">—</span><span class="note">Of all EV two-wheelers in the region over the range</span></div>
+      <div class="ev-card"><span class="lbl">Rank in region</span><span class="big" data-draw="dRank">—</span><span class="note">of <span data-draw="dOems">—</span> OEMs selling</span></div>
+      <div class="ev-card"><span class="lbl">Best period</span><span class="big" data-draw="dBest">—</span><span class="note"><span data-draw="dBestU">—</span> units</span></div>
+    </div>
+    <div class="ev-panel" id="dTrend">
+      <h2 class="ev-h">Registrations by period</h2>
+      <div class="ev-chart" data-draw="dChart"></div>
+    </div>
+    <div class="ev-panel" id="dTable">
+      <h2 class="ev-h">Period by period</h2>
+      <p class="ev-sub">Newest first. Share is the OEM's part of all EV two-wheelers registered in the region in that period; rank is its position among all OEMs in that period.</p>
+      <div class="ev-tablewrap">
+        <table class="ev-table ev-dt">
+          <thead><tr><th>Period</th><th>Units</th><th>Share %</th><th>Rank</th></tr></thead>
+          <tbody data-draw="dRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <p class="ev-sub">Figures update automatically every morning around 6:30 AM IST from Vahan. Your filter choices are remembered on this device.</p>
+  <details>
+    <summary>About this data</summary>
+    <p class="ev-sub">Counts are new registrations on Vahan by month of registration. Telangana is not on Vahan, so it is missing from All India. Low-speed e-scooters (under 25 km/h) need no registration and are not counted. The latest month is month-to-date and RTOs keep updating recent months for a few days. Maker names are grouped into OEM brands (for example Hero MotoCorp includes Vida, Bajaj includes Chetak Technology, Greaves includes Ampere); the Vahan maker names are kept in the data file. Kolkata is PVD Kolkata, Kasba, Saltlake, Behala and Alipore RTOs combined; Durgapur is Durgapore ARTO (WB39); Asansol is the Paschim Burdwan RTO (WB37). Data file: <a href="data/regs.csv">regs.csv</a>.</p>
+  </details>
+</div>
+
+<script src="runtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

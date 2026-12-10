@@ -1,0 +1,53 @@
+// Opens the Vahan dashboard in headless Chromium, runs pull.js inside the page and
+// writes the raw result to the path given as the first argument.
+// Usage: node run.mjs /path/raw_pull.json [years, e.g. 2025,2026]
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+
+const OUT = process.argv[2] || 'raw_pull.json';
+const URL = 'https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml';
+const REQUIRED = ['j_idt35_input', 'selectedRto_input', 'yaxisVar_input', 'xaxisVar_input',
+  'selectedYearType_input', 'selectedYear_input', 'j_idt67', 'j_idt72', 'masterLayout_formlogin'];
+
+function defaultYears() {
+  const ist = new Date(Date.now() + 5.5 * 3600e3);
+  const y = ist.getUTCFullYear();
+  return ist.getUTCMonth() < 2 ? [y - 1, y] : [y]; // Jan-Feb: also refresh last year
+}
+const years = process.argv[3] ? process.argv[3].split(',').map(Number) : defaultYears();
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+try {
+  const page = await browser.newPage({
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    viewport: { width: 1366, height: 900 },
+  });
+  log('opening', URL, 'years', years.join(','));
+  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.waitForSelector('#j_idt35_input', { state: 'attached', timeout: 180000 });
+  await page.waitForTimeout(5000);
+  const missing = await page.evaluate(ids => ids.filter(id => !document.getElementById(id)), REQUIRED);
+  if (missing.length) throw new Error('Vahan page layout changed, missing: ' + missing.join(', '));
+
+  await page.evaluate(y => { window.PULL_YEARS = y; }, years);
+  await page.evaluate(fs.readFileSync(new URL('./pull.js', import.meta.url), 'utf8'));
+  const deadline = Date.now() + 45 * 60e3;
+  let prog;
+  for (;;) {
+    await page.waitForTimeout(20000);
+    prog = await page.evaluate(() => window.prog);
+    log(`progress ${prog.done}/${prog.total}`, prog.err.length ? 'errors: ' + prog.err.join(' | ') : '');
+    if (!prog.running) break;
+    if (Date.now() > deadline) throw new Error('pull took longer than 45 minutes');
+  }
+  if (prog.err.length) throw new Error('some slices failed: ' + prog.err.join(' | '));
+  const raw = await page.evaluate(() => ({
+    pulled_at: new Date().toISOString(),
+    data: Object.fromEntries(Object.entries(window.res).map(([k, v]) => [k, { title: v.title, hdr: v.hdr, rows: v.rows }])),
+  }));
+  fs.writeFileSync(OUT, JSON.stringify(raw));
+  log('wrote', OUT, Object.keys(raw.data).length, 'slices');
+} finally {
+  await browser.close();
+}
