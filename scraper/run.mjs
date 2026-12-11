@@ -13,7 +13,8 @@ const DATA_DIR = HERE + '../docs/data/';
 for (const f of ['debug.png', 'debug.txt']) { try { fs.unlinkSync(DATA_DIR + f); } catch (e) {} }
 
 const OUT = process.argv[2] || 'raw_pull.json';
-const URL = 'https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml';
+const VAHAN_URL = process.env.VAHAN_URL || 'https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml';
+const WAIT_MS = +(process.env.WAIT_MS || 240000);
 const REQUIRED = ['j_idt35_input', 'selectedRto_input', 'yaxisVar_input', 'xaxisVar_input',
   'selectedYearType_input', 'selectedYear_input', 'j_idt67', 'j_idt72', 'masterLayout_formlogin'];
 
@@ -25,7 +26,7 @@ function defaultYears() {
 const years = process.argv[3] ? process.argv[3].split(',').map(Number) : defaultYears();
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
-const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 try {
   const page = await browser.newPage({
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -41,16 +42,16 @@ try {
   };
   let ready = false;
   for (let attempt = 1; attempt <= 3 && !ready; attempt++) {
-    log('opening', URL, 'years', years.join(','), 'attempt', attempt);
+    log('opening', VAHAN_URL, 'years', years.join(','), 'attempt', attempt);
     try {
-      const resp = await page.goto(URL, { waitUntil: 'load', timeout: 240000 });
+      const resp = await page.goto(VAHAN_URL, { waitUntil: 'load', timeout: WAIT_MS });
       log('HTTP status', resp ? resp.status() : 'none');
-      await page.waitForSelector('#j_idt35_input', { state: 'attached', timeout: 240000 });
+      await page.waitForSelector('#j_idt35_input', { state: 'attached', timeout: WAIT_MS });
       ready = true;
     } catch (e) {
       log('not ready:', String(e).split('\n')[0]);
       await describe('attempt ' + attempt);
-      await page.waitForTimeout(30000);
+      await page.waitForTimeout(Math.min(30000, WAIT_MS / 8));
     }
   }
   if (!ready) throw new Error('Vahan dashboard did not load (see PAGE STATE lines and debug.png)');
