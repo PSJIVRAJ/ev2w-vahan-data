@@ -3,6 +3,14 @@
 // Usage: node run.mjs /path/raw_pull.json [years, e.g. 2025,2026]
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import { execSync } from 'node:child_process';
+
+// Keep the server's schedule in step with the repository (runs as root on the server).
+const HERE = new URL('.', import.meta.url).pathname;
+try { if (fs.existsSync('/etc/cron.d')) fs.copyFileSync(HERE + 'ev2w.cron', '/etc/cron.d/ev2w'); } catch (e) { console.log('cron update skipped:', String(e)); }
+try { execSync('chmod +x ' + HERE + '*.sh'); } catch (e) {}
+const DATA_DIR = HERE + '../docs/data/';
+for (const f of ['debug.png', 'debug.txt']) { try { fs.unlinkSync(DATA_DIR + f); } catch (e) {} }
 
 const OUT = process.argv[2] || 'raw_pull.json';
 const URL = 'https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml';
@@ -23,11 +31,12 @@ try {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
     viewport: { width: 1366, height: 900 },
   });
-  const DEBUG = OUT.replace(/[^/]*$/, '') + 'debug.png';
+  const DEBUG = DATA_DIR + 'debug.png';
   const describe = async (why) => {
     let info = {};
     try { info = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').slice(0, 1500) })); } catch (e) { info = { error: String(e) }; }
     log('PAGE STATE (' + why + '):', JSON.stringify(info));
+    try { fs.appendFileSync(DATA_DIR + 'debug.txt', new Date().toISOString() + ' ' + why + '\n' + JSON.stringify(info, null, 1) + '\n\n'); } catch (e) {}
     try { await page.screenshot({ path: DEBUG, fullPage: false }); log('screenshot saved', DEBUG); } catch (e) { log('no screenshot', String(e)); }
   };
   let ready = false;

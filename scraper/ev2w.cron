@@ -1,3 +1,2 @@
-# Installed by daily.sh / poll.sh from the repository on every run.
-15 6 * * * root /opt/ev2w/repo/scraper/daily.sh >> /opt/ev2w/cron.log 2>&1
-*/10 * * * * root /opt/ev2w/repo/scraper/poll.sh >> /opt/ev2w/poll.log 2>&1
+# Installed from the repository on every run. poll.sh decides when to run (6:15 AM India time daily, or on request).
+*/10 * * * * root bash /opt/ev2w/repo/scraper/poll.sh >> /opt/ev2w/poll.log 2>&1
