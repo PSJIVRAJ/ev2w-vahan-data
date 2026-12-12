@@ -3,6 +3,8 @@
 # time zone), or straight away when scraper/RUN_REQUEST changes on GitHub.
 set -uo pipefail
 cd /opt/ev2w/repo || exit 1
+# Skip this tick if the daily job is still running.
+exec 8>/opt/ev2w/lock; flock -n 8 || exit 0; flock -u 8
 git fetch -q origin main || exit 0
 today=$(TZ=Asia/Kolkata date +%F); hm=$(TZ=Asia/Kolkata date +%H%M)
 want=$(git show origin/main:scraper/RUN_REQUEST 2>/dev/null || true)

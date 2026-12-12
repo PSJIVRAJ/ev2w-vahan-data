@@ -13,21 +13,41 @@ window.xlsxRows=async(u)=>{const f=await unzip(u);const P=new DOMParser();let ss
 const sheetName=Object.keys(f).find(k=>/^xl\/worksheets\/sheet\d*\.xml$/.test(k));const d=P.parseFromString(f[sheetName],'application/xml');
 const colIdx=ref=>{const m=ref.match(/^[A-Z]+/)[0];let n=0;for(const ch of m)n=n*26+ch.charCodeAt(0)-64;return n-1;};
 return [...d.getElementsByTagName('row')].map(r=>{const out=[];for(const c of r.getElementsByTagName('c')){const t=c.getAttribute('t');let v;const ve=c.getElementsByTagName('v')[0];if(t==='s')v=ss[+ve.textContent];else if(t==='inlineStr')v=c.textContent;else v=ve?ve.textContent:'';out[colIdx(c.getAttribute('r'))]=v;}return out;});};
+// Vahan's JSF element ids (j_idtNN) differ between servers/sessions, so find each control by its contents.
+window.findIds=()=>{
+ const sels=[...document.querySelectorAll('select')];const has=(s,...v)=>v.every(x=>[...s.options].some(o=>o.value===x));
+ const byId=id=>document.getElementById(id)?id:null;
+ const pick=(pref,test)=>byId(pref)||((sels.find(test)||{}).id)||null;
+ const btns=[...document.querySelectorAll('button')];const oc=b=>b.getAttribute('onclick')||'';
+ const ids={
+  state:(sels.find(s=>has(s,'WB','OR','-1'))||{}).id||null,
+  rto:pick('selectedRto_input',s=>/Rto/i.test(s.id)),
+  yaxis:pick('yaxisVar_input',s=>has(s,'Maker','Fuel','State')),
+  xaxis:pick('xaxisVar_input',s=>has(s,'Month Wise','Calendar Year')),
+  ytype:pick('selectedYearType_input',s=>has(s,'F','C')&&s.options.length<=4),
+  year:pick('selectedYear_input',s=>has(s,'A','2023')),
+  main:(btns.find(b=>/VhCatg/.test(oc(b))&&/combTablePnl/.test(oc(b)))||{}).id||null,
+  filt:(btns.find(b=>/u:"combTablePnl"/.test(oc(b)))||{}).id||null,
+ };
+ const st=ids.state&&document.getElementById(ids.state);ids.form=st&&st.form?st.form.id:null;
+ ids.missing=Object.entries(ids).filter(([k,v])=>!v).map(([k])=>k);
+ return ids;};
 window.setSel=async(id,v)=>{const s=document.getElementById(id);if(s.value===String(v))return;s.value=v;$(s).trigger('change');await waitIdle(1200);};
-// Filter panel ids found Dec 2026: main Refresh = j_idt67, filter Refresh = j_idt72, state = j_idt35_input. Re-check if Vahan changes the page.
 window.pull=async(state,rto,year)=>{
- await setSel('j_idt35_input',state);
- if(String(rto)!=='-1'&&![...document.getElementById('selectedRto_input').options].some(o=>o.value===String(rto))) throw 'rto missing '+rto;
- await setSel('selectedRto_input',rto);
- await setSel('yaxisVar_input','Maker'); await setSel('xaxisVar_input','Month Wise');
- await setSel('selectedYearType_input','C'); await setSel('selectedYear_input',String(year));
- document.getElementById('j_idt67').click(); await waitIdle(2500);
+ const I=findIds();if(I.missing.length)throw 'controls not found: '+I.missing.join(',');
+ await setSel(I.state,state);
+ const I2=findIds();
+ if(String(rto)!=='-1'&&![...document.getElementById(I2.rto).options].some(o=>o.value===String(rto))) throw 'rto missing '+rto;
+ await setSel(I2.rto,rto);
+ await setSel(I2.yaxis,'Maker'); await setSel(I2.xaxis,'Month Wise');
+ await setSel(I2.ytype,'C'); await setSel(findIds().year,String(year));
+ document.getElementById(findIds().main).click(); await waitIdle(2500);
  document.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
  ['2WIC','2WN','2WT'].forEach(v=>{const c=document.querySelector('input[name=VhCatg][value="'+v+'"]');if(c)c.checked=true;});
- ['4','23'].forEach(v=>document.querySelector('input[name=fuel][value="'+v+'"]').checked=true);
- document.getElementById('j_idt72').click(); await waitIdle(2500);
+ ['4','23'].forEach(v=>{const c=document.querySelector('input[name=fuel][value="'+v+'"]');if(!c)throw 'fuel checkbox '+v+' missing';c.checked=true;});
+ document.getElementById(findIds().filt).click(); await waitIdle(2500);
  const title=document.getElementById('combTablePnl').innerText.trim().split('\n')[0];
- const f=document.getElementById('masterLayout_formlogin');const fd=new URLSearchParams(new FormData(f));fd.set('groupingTable:xls','groupingTable:xls');
+ const f=document.getElementById(findIds().form);const fd=new URLSearchParams(new FormData(f));fd.set('groupingTable:xls','groupingTable:xls');
  const r=await fetch(f.action,{method:'POST',body:fd,credentials:'include'});const u=new Uint8Array(await r.arrayBuffer());
  if(u[0]!==0x50) throw 'no xlsx for '+state+'/'+rto+'/'+year;
  const rows=await xlsxRows(u);

@@ -15,8 +15,6 @@ for (const f of ['debug.png', 'debug.txt']) { try { fs.unlinkSync(DATA_DIR + f);
 const OUT = process.argv[2] || 'raw_pull.json';
 const VAHAN_URL = process.env.VAHAN_URL || 'https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml';
 const WAIT_MS = +(process.env.WAIT_MS || 240000);
-const REQUIRED = ['j_idt35_input', 'selectedRto_input', 'yaxisVar_input', 'xaxisVar_input',
-  'selectedYearType_input', 'selectedYear_input', 'j_idt67', 'j_idt72', 'masterLayout_formlogin'];
 
 function defaultYears() {
   const ist = new Date(Date.now() + 5.5 * 3600e3);
@@ -46,7 +44,7 @@ try {
     try {
       const resp = await page.goto(VAHAN_URL, { waitUntil: 'load', timeout: WAIT_MS });
       log('HTTP status', resp ? resp.status() : 'none');
-      await page.waitForSelector('#j_idt35_input', { state: 'attached', timeout: WAIT_MS });
+      await page.waitForFunction(() => [...document.querySelectorAll('select')].some(s => [...s.options].some(o => o.value === 'WB')) && window.jQuery && window.PrimeFaces, null, { timeout: WAIT_MS, polling: 1000 });
       ready = true;
     } catch (e) {
       log('not ready:', String(e).split('\n')[0]);
@@ -56,9 +54,10 @@ try {
   }
   if (!ready) throw new Error('Vahan dashboard did not load (see PAGE STATE lines and debug.png)');
   await page.waitForTimeout(5000);
-  const missing = await page.evaluate(ids => ids.filter(id => !document.getElementById(id)), REQUIRED);
-  if (missing.length) throw new Error('Vahan page layout changed, missing: ' + missing.join(', '));
-
+  await page.evaluate(fs.readFileSync(new URL('./pull.js', import.meta.url), 'utf8').replace(/window\.res=\{\};[\s\S]*$/, "'helpers loaded'"));
+  const ids = await page.evaluate(() => window.findIds());
+  log('controls:', JSON.stringify(ids));
+  if (ids.missing.length) { await describe('controls missing'); throw new Error('Vahan page layout changed, could not find: ' + ids.missing.join(', ')); }
   await page.evaluate(y => { window.PULL_YEARS = y; }, years);
   await page.evaluate(fs.readFileSync(new URL('./pull.js', import.meta.url), 'utf8'));
   const deadline = Date.now() + 45 * 60e3;
