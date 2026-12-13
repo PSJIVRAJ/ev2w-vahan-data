@@ -1,17 +1,17 @@
 {
- "run_at": "12 Dec 2026, 12:21 PM IST",
+ "run_at": "13 Dec 2026, 06:22 AM IST",
  "status": "ok",
  "log_tail": [
-  "2026-12-12T06:50:09.938Z opening https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml years 2026 attempt 1",
-  "2026-12-12T06:50:11.840Z HTTP status 200",
-  "2026-12-12T06:50:17.548Z controls: {\"state\":\"j_idt44_input\",\"rto\":\"selectedRto_input\",\"yaxis\":\"yaxisVar_input\",\"xaxis\":\"xaxisVar_input\",\"ytype\":\"selectedYearType_input\",\"year\":\"selectedYear_input\",\"main\":\"j_idt76\",\"filt\":\"j_idt82\",\"form\":\"masterLayout_formlogin\",\"missing\":[]}",
-  "2026-12-12T06:50:37.567Z progress 2/12 ",
-  "2026-12-12T06:50:57.572Z progress 5/12 ",
-  "2026-12-12T06:51:17.576Z progress 8/12 ",
-  "2026-12-12T06:51:37.580Z progress 11/12 ",
-  "2026-12-12T06:51:57.590Z progress 12/12 ",
-  "2026-12-12T06:51:57.826Z wrote /opt/ev2w/work/raw_pull.json 12 slices",
+  "2026-12-13T00:50:13.038Z opening https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml years 2026 attempt 1",
+  "2026-12-13T00:50:15.848Z HTTP status 200",
+  "2026-12-13T00:50:22.449Z controls: {\"state\":\"j_idt44_input\",\"rto\":\"selectedRto_input\",\"yaxis\":\"yaxisVar_input\",\"xaxis\":\"xaxisVar_input\",\"ytype\":\"selectedYearType_input\",\"year\":\"selectedYear_input\",\"main\":\"j_idt76\",\"filt\":\"j_idt82\",\"form\":\"masterLayout_formlogin\",\"missing\":[]}",
+  "2026-12-13T00:50:42.472Z progress 2/12 ",
+  "2026-12-13T00:51:02.478Z progress 5/12 ",
+  "2026-12-13T00:51:22.483Z progress 8/12 ",
+  "2026-12-13T00:51:42.488Z progress 11/12 ",
+  "2026-12-13T00:52:02.502Z progress 12/12 ",
+  "2026-12-13T00:52:02.741Z wrote /opt/ev2w/work/raw_pull.json 12 slices",
   "11359 rows; latest month 2026-12",
-  "sanity ok: 11339 -> 11359 rows"
+  "sanity ok: 11359 -> 11359 rows"
  ]
 }
