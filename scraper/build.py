@@ -30,7 +30,7 @@ BRANDS = [  # (regex on Vahan maker name, OEM brand)
     (r'^MATTER MOTOR', 'Matter'), (r'^GOREEN', 'Goreen'), (r'^JITENDRA', 'Jitendra EV'),
     (r'^BENLING', 'Benling'), (r'^GAURA', 'Gaura'), (r'^AMO MOBILITY', 'AMO'), (r'^SOKUDO', 'Sokudo'),
     (r'^HOP ELECTRIC', 'Hop Electric'), (r'^EVTRIC', 'Evtric'), (r'^NUMEROS', 'Numeros'),
-    (r'^ROYAL ENFIELD|^EICHER', 'Royal Enfield'), (r'^RAPTEE', 'Raptee'),
+    (r'^ROYAL.?ENFIELD|^EICHER', 'Royal Enfield'), (r'^RAPTEE', 'Raptee'),
     (r'^INDIA KAWASAKI|^KAWASAKI', 'Kawasaki'), (r'^PIAGGIO', 'Piaggio'),
     (r'^CLASSIC LEGENDS', 'Jawa-Yezdi (Classic Legends)'), (r'^TRIUMPH', 'Triumph'),
     (r'^HARLEY', 'Harley-Davidson'), (r'^BMW', 'BMW'), (r'^KTM', 'KTM'),
