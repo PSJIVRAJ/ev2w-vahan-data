@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EV two-wheeler registrations by OEM</title>
+<title>Two-wheeler registrations by OEM (Vahan)</title>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <style>
 :root{
@@ -69,6 +69,16 @@ details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-f
 .ev-table tr.ev-tot td{font-weight:var(--cds-font-weight-medium)}
 .ev-dt th:nth-child(2),.ev-dt td:nth-child(2){text-align:right}
 .ev-peronly{display:none}
+.ev-land{display:flex;flex-direction:column;gap:var(--cds-gap-lg);font-family:var(--font-anthropic-sans);max-width:720px;margin:6vh auto 0}
+.ev-land-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--cds-gap-md)}
+.ev-land a.ev-opt{display:flex;flex-direction:column;gap:6px;padding:22px 20px;border:1px solid var(--color-border-line);border-radius:12px;background:var(--color-panel);color:var(--color-fg);text-decoration:none;transition:border-color .15s,transform .15s}
+.ev-land a.ev-opt:hover,.ev-land a.ev-opt:focus{border-color:var(--series-1);transform:translateY(-1px)}
+.ev-opt .big{font-family:var(--font-anthropic-serif);font-size:30px}
+.ev-opt .sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ev-segnav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ev-segnav a{font-size:var(--cds-font-size-caption);padding:5px 12px;border:1px solid var(--color-border-line);border-radius:999px;color:var(--color-fg-muted);text-decoration:none}
+.ev-segnav a.on{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+[hidden]{display:none !important}
 @container (max-width: 640px){
   .ev-title{font-size:22px}
   .ev-wrap{gap:var(--cds-gap-md)}
@@ -93,10 +103,23 @@ details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-f
 </style>
 </head>
 <body>
-<div class="ev-wrap">
+<div class="ev-land" id="landing" hidden>
   <div>
-    <h1 class="ev-title">EV two-wheeler registrations by OEM</h1>
-    <p class="ev-sub">Source: Vahan dashboard (MoRTH), electric two-wheelers (fuel Electric BOV / Pure EV; 2W categories). Data as on <span data-draw="asof">—</span>. <span data-draw="runStatus"></span></p>
+    <h1 class="ev-title">Two-wheeler registrations by OEM</h1>
+    <p class="ev-sub">Vahan data for All India, West Bengal, Odisha, Bihar, Jharkhand, Kolkata, Durgapur and Asansol, April 2023 to date. Choose a segment:</p>
+  </div>
+  <div class="ev-land-grid">
+    <a class="ev-opt" href="?seg=ic#compare"><span class="big">IC</span><span class="sub">Petrol and other non-electric two-wheelers</span></a>
+    <a class="ev-opt" href="?seg=ev#compare"><span class="big">EV</span><span class="sub">Electric two-wheelers</span></a>
+    <a class="ev-opt" href="?seg=all#compare"><span class="big">IC + EV</span><span class="sub">All two-wheelers (total of IC and EV)</span></a>
+  </div>
+  <p class="ev-sub">Data as on <span data-draw="asof">—</span>. Updated automatically every morning.</p>
+</div>
+<div class="ev-wrap" id="main" hidden>
+  <div>
+    <h1 class="ev-title" id="pageTitle">Two-wheeler registrations by OEM</h1>
+    <p class="ev-sub"><span id="srcText">Source: Vahan dashboard (MoRTH).</span> Data as on <span data-draw="asof">—</span>. <span data-draw="runStatus"></span></p>
+    <nav class="ev-segnav" aria-label="Segment"><a href="./">☰ Home</a><a data-seg="ic" href="?seg=ic">IC</a><a data-seg="ev" href="?seg=ev">EV</a><a data-seg="all" href="?seg=all">IC + EV</a></nav>
   </div>
   <div class="ev-tabs" role="tablist">
     <button type="button" class="ev-tab on" role="tab" data-tab="compare" aria-selected="true">Compare periods</button>
@@ -158,7 +181,7 @@ details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-f
     </div>
     <div class="ev-panel" id="oems">
       <h2 class="ev-h">OEM ranking and comparison</h2>
-      <p class="ev-sub">Sorted by period A units. Share is the OEM's part of all EV two-wheelers in the region for that period.</p>
+      <p class="ev-sub">Sorted by period A units. Share is the OEM's part of all two-wheelers in this segment and region for that period.</p>
       <input class="ev-input" id="oemSearch" type="search" placeholder="Filter OEMs…" aria-label="Filter OEMs">
       <div class="ev-tablewrap">
         <table class="ev-table">
@@ -241,7 +264,7 @@ details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-f
     <p class="ev-take" data-draw="dTake">—</p>
     <div class="ev-cards">
       <div class="ev-card"><span class="lbl">Units in range</span><span class="big" data-draw="dUnits">—</span><span class="note">All OEMs: <span data-draw="dAll">—</span></span></div>
-      <div class="ev-card"><span class="lbl">Market share %</span><span class="big" data-draw="dShare">—</span><span class="note">Of all EV two-wheelers in the region over the range</span></div>
+      <div class="ev-card"><span class="lbl">Market share %</span><span class="big" data-draw="dShare">—</span><span class="note">Of the segment in the region over the range</span></div>
       <div class="ev-card"><span class="lbl">Rank in region</span><span class="big" data-draw="dRank">—</span><span class="note">of <span data-draw="dOems">—</span> OEMs selling</span></div>
       <div class="ev-card"><span class="lbl">Best period</span><span class="big" data-draw="dBest">—</span><span class="note"><span data-draw="dBestU">—</span> units</span></div>
     </div>
@@ -251,7 +274,7 @@ details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-f
     </div>
     <div class="ev-panel" id="dTable">
       <h2 class="ev-h">Period by period</h2>
-      <p class="ev-sub">Newest first. Share is the OEM's part of all EV two-wheelers registered in the region in that period; rank is its position among all OEMs in that period.</p>
+      <p class="ev-sub">Newest first. Share is the OEM's part of all two-wheelers in this segment registered in the region in that period; rank is its position among all OEMs in that period.</p>
       <div class="ev-tablewrap">
         <table class="ev-table ev-dt">
           <thead><tr><th>Period</th><th>Units</th><th>Share %</th><th>Rank</th></tr></thead>
@@ -264,7 +287,7 @@ details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-f
   <p class="ev-sub">Figures update automatically every morning around 6:30 AM IST from Vahan. Your filter choices are remembered on this device.</p>
   <details>
     <summary>About this data</summary>
-    <p class="ev-sub">Counts are new registrations on Vahan by month of registration. Telangana is not on Vahan, so it is missing from All India. Low-speed e-scooters (under 25 km/h) need no registration and are not counted. The latest month is month-to-date and RTOs keep updating recent months for a few days. Maker names are grouped into OEM brands (for example Hero MotoCorp includes Vida, Bajaj includes Chetak Technology, Greaves includes Ampere); the Vahan maker names are kept in the data file. Kolkata is PVD Kolkata, Kasba, Saltlake, Behala and Alipore RTOs combined; Durgapur is Durgapore ARTO (WB39); Asansol is the Paschim Burdwan RTO (WB37). Data file: <a href="data/regs.csv">regs.csv</a>.</p>
+    <p class="ev-sub">Segments: EV = fuel Electric (BOV) or Pure EV; IC = every other two-wheeler fuel (petrol, petrol E20 and a few CNG/flex-fuel), worked out as all two-wheelers minus EV for each maker, region and month; IC + EV = all two-wheelers. Two-wheeler categories are 2WN, 2WT and 2WIC. Counts are new registrations on Vahan by month of registration. Telangana is not on Vahan, so it is missing from All India. Low-speed e-scooters (under 25 km/h) need no registration and are not counted. The latest month is month-to-date and RTOs keep updating recent months for a few days. Maker names are grouped into OEM brands (for example Bajaj Auto includes Chetak Technology, Greaves includes Ampere); the Vahan maker names are kept in the data file. Kolkata is PVD Kolkata, Kasba, Saltlake, Behala and Alipore RTOs combined; Durgapur is Durgapore ARTO (WB39); Asansol is the Paschim Burdwan RTO (WB37). Data file: <a href="data/regs.csv">regs.csv</a>.</p>
   </details>
 </div>
 

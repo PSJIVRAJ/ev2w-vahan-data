@@ -21,7 +21,19 @@ function defaultYears() {
   const y = ist.getUTCFullYear();
   return ist.getUTCMonth() < 2 ? [y - 1, y] : [y]; // Jan-Feb: also refresh last year
 }
-const years = process.argv[3] ? process.argv[3].split(',').map(Number) : defaultYears();
+// A RUN_REQUEST starting with "backfill" (committed to the repo) re-pulls every year since 2023 once.
+let years = process.argv[3] ? process.argv[3].split(',').map(Number) : defaultYears();
+try {
+  const req = fs.readFileSync(HERE + 'RUN_REQUEST', 'utf8').trim();
+  const doneFile = '/opt/ev2w/last_backfill';
+  const done = fs.existsSync(doneFile) ? fs.readFileSync(doneFile, 'utf8').trim() : '';
+  if (req.startsWith('backfill') && req !== done) {
+    const y = new Date(Date.now() + 5.5 * 3600e3).getUTCFullYear();
+    years = []; for (let k = 2023; k <= y; k++) years.push(k);
+    try { fs.writeFileSync(doneFile, req); } catch (e) {}
+  }
+} catch (e) {}
+const SEGS = (process.env.PULL_SEGS || 'EV,ALL').split(',');
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
@@ -40,7 +52,7 @@ try {
   };
   let ready = false;
   for (let attempt = 1; attempt <= 3 && !ready; attempt++) {
-    log('opening', VAHAN_URL, 'years', years.join(','), 'attempt', attempt);
+    log('opening', VAHAN_URL, 'years', years.join(','), 'segments', SEGS.join(','), 'attempt', attempt);
     try {
       const resp = await page.goto(VAHAN_URL, { waitUntil: 'load', timeout: WAIT_MS });
       log('HTTP status', resp ? resp.status() : 'none');
@@ -58,16 +70,16 @@ try {
   const ids = await page.evaluate(() => window.findIds());
   log('controls:', JSON.stringify(ids));
   if (ids.missing.length) { await describe('controls missing'); throw new Error('Vahan page layout changed, could not find: ' + ids.missing.join(', ')); }
-  await page.evaluate(y => { window.PULL_YEARS = y; }, years);
+  await page.evaluate(([y, g]) => { window.PULL_YEARS = y; window.PULL_SEGS = g; }, [years, SEGS]);
   await page.evaluate(fs.readFileSync(new URL('./pull.js', import.meta.url), 'utf8'));
-  const deadline = Date.now() + 45 * 60e3;
+  const deadline = Date.now() + 47 * 60e3;
   let prog;
   for (;;) {
     await page.waitForTimeout(20000);
     prog = await page.evaluate(() => window.prog);
     log(`progress ${prog.done}/${prog.total}`, prog.err.length ? 'errors: ' + prog.err.join(' | ') : '');
     if (!prog.running) break;
-    if (Date.now() > deadline) throw new Error('pull took longer than 45 minutes');
+    if (Date.now() > deadline) throw new Error('pull took longer than 47 minutes');
   }
   if (prog.err.length) throw new Error('some slices failed: ' + prog.err.join(' | '));
   const raw = await page.evaluate(() => ({

@@ -1,6 +1,10 @@
 // Small runtime for the standalone dashboard: loads the data files, keeps the filter
 // settings, recomputes the derived tables and redraws every [data-draw] element.
 (function () {
+  // Segment from the link: ?seg=ic | ev | all. Without one, the landing page shows.
+  const SEG = (new URLSearchParams(location.search).get('seg') || '').toLowerCase();
+  window.SEG = ['ic', 'ev', 'all'].includes(SEG) ? SEG : '';
+  const inSeg = r => { const g = (r.seg || 'EV').toUpperCase(); return window.SEG === 'all' ? true : g === window.SEG.toUpperCase(); };
   const ds = { regs: { status: 'loading', data: [] }, pulls: { status: 'loading', data: [] }, status: { status: 'loading', data: [] } };
   const calcs = {}, draws = {}, onDataFns = [];
   let cache = {};
@@ -55,7 +59,7 @@
   };
 
   const bust = '?t=' + Date.now();
-  d3.csv('data/regs.csv' + bust).then(rows => { ds.regs = { status: 'ok', data: rows }; schedule(); })
+  d3.csv('data/regs.csv' + bust).then(rows => { ds.regs = { status: 'ok', data: window.SEG ? rows.filter(inSeg) : [] }; schedule(); })
     .catch(e => { ds.regs = { status: 'error', data: [], message: String(e) }; schedule(); });
   d3.csv('data/pulls.csv' + bust).then(rows => { ds.pulls = { status: 'ok', data: rows }; schedule(); })
     .catch(e => { ds.pulls = { status: 'error', data: [], message: String(e) }; schedule(); });

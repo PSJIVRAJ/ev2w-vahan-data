@@ -26,6 +26,23 @@ window.EV = (function () {
   return { regionName, regionLabel, mLabel, addM, fyOf, qOf, months, defaults, params, fmt, pct, keyFn, tparams, periodList, pLabel, narrow, pickOem };
 })();
 
+/* ---------- segment ---------- */
+EV.SEGINFO = {
+  ic: { short: 'IC', title: 'IC two-wheeler registrations by OEM', noun: 'IC (petrol and other non-electric) two-wheelers', src: 'Source: Vahan dashboard (MoRTH). IC = all two-wheelers minus electric (petrol, petrol E20 and a few CNG/flex-fuel).' },
+  ev: { short: 'EV', title: 'EV two-wheeler registrations by OEM', noun: 'electric two-wheelers', src: 'Source: Vahan dashboard (MoRTH), electric two-wheelers (fuel Electric BOV / Pure EV).' },
+  all: { short: 'IC + EV', title: 'All two-wheeler registrations by OEM (IC + EV)', noun: 'two-wheelers (IC + EV)', src: 'Source: Vahan dashboard (MoRTH), all two-wheelers, petrol and electric together.' },
+};
+EV.seg = EV.SEGINFO[window.SEG] || null;
+(function () {
+  const land = document.getElementById('landing'), main = document.getElementById('main');
+  if (!EV.seg) { if (land) land.hidden = false; if (main) main.hidden = true; document.title = 'Two-wheeler registrations by OEM (Vahan)'; return; }
+  if (land) land.hidden = true; if (main) main.hidden = false;
+  document.title = EV.seg.title;
+  const t = document.getElementById('pageTitle'); if (t) t.textContent = EV.seg.title;
+  const src = document.getElementById('srcText'); if (src) src.textContent = EV.seg.src;
+  document.querySelectorAll('.ev-segnav a[data-seg]').forEach(a => { a.classList.toggle('on', a.dataset.seg === window.SEG); a.href = '?seg=' + a.dataset.seg + (location.hash || ''); });
+})();
+
 /* ---------- calculations ---------- */
 dash.calc('oem_compare', { inputs: ['regs'], fn: (regs) => {
   const p = EV.params(regs); const inA = m => m >= p.aFrom && m <= p.aTo, inB = m => m >= p.bFrom && m <= p.bTo;
@@ -178,7 +195,7 @@ dash.draw('takeaway', el => { const k = dash.data('kpis'), g = dash.data('regs')
   if (g.status === 'error') { el.textContent = 'The data file could not be loaded. Try reloading the page.'; return; }
   if (k.status !== 'ok' || g.status !== 'ok' || !k.data || !k.data.length) { el.textContent = 'Loading…'; return; }
   const r = k.data[0], p = EV.params(g.data); const ms = EV.months(g.data); const last = ms[ms.length - 1];
-  let s = EV.regionName[p.region] + ' registered ' + EV.fmt(r.a_units) + ' electric two-wheelers in ' + EV.mLabel(p.aFrom) + (p.aFrom === p.aTo ? '' : '–' + EV.mLabel(p.aTo));
+  let s = EV.regionName[p.region] + ' registered ' + EV.fmt(r.a_units) + ' ' + EV.seg.noun + ' in ' + EV.mLabel(p.aFrom) + (p.aFrom === p.aTo ? '' : '–' + EV.mLabel(p.aTo));
   if (r.change_pct != null) s += ', ' + (r.change_pct >= 0 ? 'up ' : 'down ') + d3.format('.1f')(Math.abs(r.change_pct)) + '% on ' + EV.mLabel(p.bFrom) + (p.bFrom === p.bTo ? '' : '–' + EV.mLabel(p.bTo));
   s += '.' + (r.top_oem !== '—' ? ' ' + r.top_oem + ' leads with ' + d3.format('.1f')(r.top_share_pct) + '% share.' : '');
   if (p.aTo === last) s += ' ' + EV.mLabel(last) + ' is month-to-date, so period A is short of a full month at its end.';
@@ -191,7 +208,7 @@ dash.draw('legend', el => { const p = dash.params(); const items = [['Region tot
 dash.draw('trendChart', el => { const d = dash.data('trend'); if (d.status === 'loading') return; if (d.status === 'error') return failMsg(el, 'The chart');
   if (d.status !== 'ok' || !d.data || !d.data.length) { el.replaceChildren(); return; } const oem = dash.params().oem;
   const series = [{ value: r => r.total, color: oem ? 'var(--cds-chart-muted)' : dash.colors[0] }]; if (oem) series.push({ value: r => r.oem_units, color: dash.colors[1], inset: 0.2 });
-  barChart(el, d.data, { max: r => r.total, series, label: 'Electric two-wheeler registrations by period', tip: r => [r.period, 'Total: ' + EV.fmt(r.total)].concat(oem ? [oem + ': ' + EV.fmt(r.oem_units) + (r.total ? ' (' + d3.format('.1f')(r.oem_units / r.total * 100) + '%)' : '')] : []) }); });
+  barChart(el, d.data, { max: r => r.total, series, label: EV.seg.short + ' two-wheeler registrations by period', tip: r => [r.period, 'Total: ' + EV.fmt(r.total)].concat(oem ? [oem + ': ' + EV.fmt(r.oem_units) + (r.total ? ' (' + d3.format('.1f')(r.oem_units / r.total * 100) + '%)' : '')] : []) }); });
 dash.draw('oemRows', tb => { const d = dash.data('oem_compare'); tb.replaceChildren();
   if (d.status === 'error') { const td = tb.insertRow().insertCell(); td.colSpan = 7; td.className = 'ev-err'; td.textContent = 'The OEM table could not load.'; return; }
   if (d.status !== 'ok' || !d.data) return; const inp = document.querySelector('#oemSearch'); const ql = (inp ? inp.value : '').toLowerCase();
@@ -205,7 +222,7 @@ dash.draw('tPer', sel => { const d = dash.data('regs'); if (d.status !== 'ok') {
 dash.draw('tCaption', el => { const d = dash.data('regs'); if (d.status !== 'ok') { el.textContent = '—'; return; } const p = EV.tparams(d.data); const ms = EV.months(d.data);
   const g = { M: 'month', Q: 'FY quarter', FY: 'financial year', CY: 'calendar year' }[p.tGrain];
   if (p.rFrom > p.rTo) { el.textContent = 'The start month is after the end month: pick a later end month.'; return; }
-  el.textContent = EV.regionName[p.region] + ', ' + EV.mLabel(p.rFrom) + ' – ' + EV.mLabel(p.rTo) + ', by ' + g + '. OEMs are ranked by total units over the range; market share is each OEM\'s part of all EV two-wheelers registered in the region over the range.'
+  el.textContent = EV.regionName[p.region] + ', ' + EV.mLabel(p.rFrom) + ' – ' + EV.mLabel(p.rTo) + ', by ' + g + '. OEMs are ranked by total units over the range; market share is each OEM\'s part of all ' + EV.seg.noun + ' registered in the region over the range.'
     + (p.rTo === ms[ms.length - 1] ? ' ' + EV.mLabel(p.rTo) + ' is month-to-date.' : '') + (p.tGrain !== 'M' ? ' Where the range cuts a period, only its months inside the range are counted.' : '')
     + (EV.narrow() ? ' On this screen the table shows one period at a time: pick it under Show period.' : ''); });
 dash.draw('tHead', th => { const d = dash.data('regs'); th.replaceChildren(); if (d.status !== 'ok') return; const p = EV.tparams(d.data);
@@ -238,8 +255,8 @@ dk('dBest', (el, r) => { el.textContent = r.best_period; });
 dk('dBestU', (el, r) => { el.textContent = EV.fmt(r.best_units); });
 dash.draw('dTake', el => { const s = dash.data('oem_detail_sum'), g = dash.data('regs'); if (s.status !== 'ok' || g.status !== 'ok' || !s.data || !s.data.length) { el.textContent = 'Loading…'; return; }
   const r = s.data[0], p = EV.tparams(g.data), want = dash.params().dOem; const ms = EV.months(g.data);
-  if (!r.oem) { el.textContent = 'No EV two-wheelers were registered in ' + EV.regionName[p.region] + ' in this range.'; return; }
-  let t = r.oem + ' registered ' + EV.fmt(r.units) + ' EV two-wheelers in ' + EV.regionName[p.region] + ' from ' + EV.mLabel(p.rFrom) + ' to ' + EV.mLabel(p.rTo) + ', ' + d3.format('.1f')(r.share) + '% of the market, ranked ' + r.rank + ' of ' + r.oems + ' OEMs.';
+  if (!r.oem) { el.textContent = 'No ' + EV.seg.noun + ' were registered in ' + EV.regionName[p.region] + ' in this range.'; return; }
+  let t = r.oem + ' registered ' + EV.fmt(r.units) + ' ' + EV.seg.noun + ' in ' + EV.regionName[p.region] + ' from ' + EV.mLabel(p.rFrom) + ' to ' + EV.mLabel(p.rTo) + ', ' + d3.format('.1f')(r.share) + '% of the market, ranked ' + r.rank + ' of ' + r.oems + ' OEMs.';
   if (want && want !== r.oem) t = want + ' has no registrations in this region and range, so the top OEM is shown. ' + t;
   if (p.rTo === ms[ms.length - 1]) t += ' ' + EV.mLabel(p.rTo) + ' is month-to-date.';
   el.textContent = t; });

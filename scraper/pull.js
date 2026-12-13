@@ -1,5 +1,6 @@
 // Runs inside https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml
-// Set window.PULL_YEARS = [2026] (calendar years) before running. Starts a background job;
+// Set window.PULL_YEARS = [2026] (calendar years) and window.PULL_SEGS = ['EV','ALL'] before running.
+// EV = electric 2W (fuel Electric BOV / Pure EV); ALL = every 2W fuel. Starts a background job;
 // poll window.prog until prog.running === false, then read window.res.
 window.sleep=ms=>new Promise(r=>setTimeout(r,ms));
 window.waitIdle=async(min=800)=>{await sleep(min);for(let i=0;i<120;i++){if(!$.active&&!(PrimeFaces.ajax.Queue.requests&&PrimeFaces.ajax.Queue.requests.length))return true;await sleep(500);}return false;};
@@ -33,7 +34,7 @@ window.findIds=()=>{
  ids.missing=Object.entries(ids).filter(([k,v])=>!v).map(([k])=>k);
  return ids;};
 window.setSel=async(id,v)=>{const s=document.getElementById(id);if(s.value===String(v))return;s.value=v;$(s).trigger('change');await waitIdle(1200);};
-window.pull=async(state,rto,year)=>{
+window.pull=async(state,rto,year,seg)=>{
  const I=findIds();if(I.missing.length)throw 'controls not found: '+I.missing.join(',');
  await setSel(I.state,state);
  const I2=findIds();
@@ -44,7 +45,7 @@ window.pull=async(state,rto,year)=>{
  document.getElementById(findIds().main).click(); await waitIdle(2500);
  document.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
  ['2WIC','2WN','2WT'].forEach(v=>{const c=document.querySelector('input[name=VhCatg][value="'+v+'"]');if(c)c.checked=true;});
- ['4','23'].forEach(v=>{const c=document.querySelector('input[name=fuel][value="'+v+'"]');if(!c)throw 'fuel checkbox '+v+' missing';c.checked=true;});
+ if(seg!=='ALL')['4','23'].forEach(v=>{const c=document.querySelector('input[name=fuel][value="'+v+'"]');if(!c)throw 'fuel checkbox '+v+' missing';c.checked=true;});
  document.getElementById(findIds().filt).click(); await waitIdle(2500);
  const title=document.getElementById('combTablePnl').innerText.trim().split('\n')[0];
  const f=document.getElementById(findIds().form);const fd=new URLSearchParams(new FormData(f));fd.set('groupingTable:xls','groupingTable:xls');
@@ -57,7 +58,7 @@ window.pull=async(state,rto,year)=>{
 };
 window.REGIONS=[['ALL','-1','-1'],['WB','WB','-1'],['OR','OR','-1'],['BR','BR','-1'],['JH','JH','-1'],['K_PVD','WB','1'],['K_KASBA','WB','5'],['K_SALTLAKE','WB','7'],['K_BEHALA','WB','9'],['K_ALIPORE','WB','19'],['DURGAPUR','WB','39'],['ASANSOL','WB','37']];
 window.res={};window.prog={done:0,total:0,err:[],running:true};
-(async()=>{const jobs=[];for(const [k,s,r] of REGIONS)for(const y of (window.PULL_YEARS||[new Date().getFullYear()]))jobs.push({k,s,r,y});prog.total=jobs.length;
- for(const j of jobs){let ok=false;for(let a=0;a<2&&!ok;a++){try{res[j.k+'|'+j.y]=await pull(j.s,j.r,j.y);ok=true;}catch(e){if(a===1)prog.err.push(j.k+'|'+j.y+': '+e);}}prog.done++;}
+(async()=>{const jobs=[];for(const g of (window.PULL_SEGS||['EV']))for(const [k,s,r] of REGIONS)for(const y of (window.PULL_YEARS||[new Date().getFullYear()]))jobs.push({g,k,s,r,y});prog.total=jobs.length;
+ for(const j of jobs){let ok=false;for(let a=0;a<2&&!ok;a++){try{res[j.g+':'+j.k+'|'+j.y]=await pull(j.s,j.r,j.y,j.g);ok=true;}catch(e){if(a===1)prog.err.push(j.g+':'+j.k+'|'+j.y+': '+e);}}prog.done++;}
  prog.running=false;})();
 'started';
