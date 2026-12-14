@@ -1,20 +1,21 @@
 {
- "run_at": "15 Dec 2026, 02:03 AM IST",
+ "run_at": "15 Dec 2026, 03:03 AM IST",
  "status": "ok",
  "log_tail": [
-  "2026-12-14T20:30:10.137Z opening https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml years 2026 segments EV,ALL attempt 1",
-  "2026-12-14T20:30:12.037Z HTTP status 200",
-  "2026-12-14T20:30:17.740Z controls: {\"state\":\"j_idt38_input\",\"rto\":\"selectedRto_input\",\"yaxis\":\"yaxisVar_input\",\"xaxis\":\"xaxisVar_input\",\"ytype\":\"selectedYearType_input\",\"year\":\"selectedYear_input\",\"main\":\"j_idt72\",\"filt\":\"j_idt78\",\"form\":\"masterLayout_formlogin\",\"missing\":[]}",
-  "2026-12-14T20:30:37.763Z progress 2/24 ",
-  "2026-12-14T20:30:57.830Z progress 5/24 ",
-  "2026-12-14T20:31:17.835Z progress 8/24 ",
-  "2026-12-14T20:31:37.840Z progress 11/24 ",
-  "2026-12-14T20:31:57.844Z progress 14/24 ",
-  "2026-12-14T20:32:17.848Z progress 17/24 ",
-  "2026-12-14T20:32:37.853Z progress 20/24 ",
-  "2026-12-14T20:32:57.857Z progress 24/24 ",
-  "2026-12-14T20:32:58.350Z wrote /opt/ev2w/work/raw_pull.json 24 slices",
-  "16823 rows {'EV': 11359, 'IC': 5464} ; latest month 2026-12 ; EV years ['2026'] ; IC years ['2026']",
-  "sanity ok: 16823 -> 16823 rows"
+  "2026-12-14T21:30:09.741Z opening https://vahan.parivahan.gov.in/vahan4dashboard/vahan/view/reportview.xhtml years 2026 segments EV,ALL attempt 1",
+  "2026-12-14T21:30:12.239Z HTTP status 200",
+  "2026-12-14T21:30:17.452Z controls: {\"state\":\"j_idt38_input\",\"rto\":\"selectedRto_input\",\"yaxis\":\"yaxisVar_input\",\"xaxis\":\"xaxisVar_input\",\"ytype\":\"selectedYearType_input\",\"year\":\"selectedYear_input\",\"main\":\"j_idt72\",\"filt\":\"j_idt78\",\"form\":\"masterLayout_formlogin\",\"missing\":[]}",
+  "2026-12-14T21:30:37.534Z progress 2/24 ",
+  "2026-12-14T21:30:57.541Z progress 5/24 ",
+  "2026-12-14T21:31:17.546Z progress 8/24 ",
+  "2026-12-14T21:31:37.550Z progress 11/24 ",
+  "2026-12-14T21:31:57.554Z progress 14/24 ",
+  "2026-12-14T21:32:17.559Z progress 16/24 ",
+  "2026-12-14T21:32:37.564Z progress 19/24 ",
+  "2026-12-14T21:32:57.569Z progress 22/24 ",
+  "2026-12-14T21:33:17.580Z progress 24/24 ",
+  "2026-12-14T21:33:18.137Z wrote /opt/ev2w/work/raw_pull.json 24 slices",
+  "16824 rows {'EV': 11360, 'IC': 5464} ; latest month 2026-12 ; EV years ['2026'] ; IC years ['2026']",
+  "sanity ok: 16823 -> 16824 rows"
  ]
 }
