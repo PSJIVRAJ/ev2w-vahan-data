@@ -1,2 +1,2 @@
-# Installed from the repository on every run. poll.sh decides when to run (hourly, or on request).
+# Installed from the repository on every run. poll.sh decides when to run (every 30 minutes, or on request).
 */10 * * * * root bash /opt/ev2w/repo/scraper/poll.sh >> /opt/ev2w/poll.log 2>&1
